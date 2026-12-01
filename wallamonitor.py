@@ -6,7 +6,6 @@ from concurrent.futures import ThreadPoolExecutor
 from dotenv import load_dotenv
 
 from datalayer.item_monitor import ItemMonitor
-from managers.worker import Worker
 
 def configure_logger():
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -31,6 +30,8 @@ def parse_items_to_monitor():
 
 if __name__ == "__main__":
     load_dotenv()
+    from managers.worker import Worker
+
     configure_logger()
     items = parse_items_to_monitor()
 

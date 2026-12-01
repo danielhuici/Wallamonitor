@@ -1,3 +1,4 @@
+import os
 import time
 import requests
 import logging
@@ -5,10 +6,10 @@ from datalayer.wallapop_article import WallapopArticle
 from managers.telegram_manager import TelegramManager
 import traceback
 
-REQUEST_SLEEP_TIME = 15
-REQUEST_RETRY_TIME = 3
-ERROR_SLEEP_TIME = 30
-NOTIFIED_ARTICLES_LIMIT = 300
+REQUEST_SLEEP_TIME = int(os.getenv("REQUEST_SLEEP_TIME", 60))
+REQUEST_RETRY_TIME = int(os.getenv("REQUEST_RETRY_TIME", 5))
+ERROR_SLEEP_TIME = int(os.getenv("ERROR_SLEEP_TIME", 30))
+NOTIFIED_ARTICLES_LIMIT = int(os.getenv("NOTIFIED_ARTICLES_LIMIT", 300))
 USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/102.0.0.0 Safari/537.36'
 
 class Worker:
@@ -24,8 +25,7 @@ class Worker:
             f"?source=search_box"
             f"&keywords={self._item_monitoring._search_query}"
             f"&order_by=newest"
-            f"&latitude={self._item_monitoring._latitude}"
-            f"&longitude={self._item_monitoring._longitude}"
+            f"&time_filter=today"
             f"&min_sale_price={self._item_monitoring._min_price}" 
             f"&max_sale_price={self._item_monitoring._max_price}" 
             f"&language=es_ES"
@@ -33,8 +33,11 @@ class Worker:
             
         )
 
-        if self._item_monitoring._max_distance != "0":
-            url += f"&distance_in_km={self._item_monitoring._max_distance}"
+        if self._item_monitoring._latitude and self._item_monitoring._longitude:
+            url += f"&latitude={self._item_monitoring._latitude}"
+            url += f"&longitude={self._item_monitoring._longitude}"
+            if self._item_monitoring._max_distance != "0":
+                url += f"&distance_in_km={self._item_monitoring._max_distance}"
 
         if self._item_monitoring.get_condition() != "all":
             url += f"&condition={self._item_monitoring.get_condition()}"  # new, as_good_as_new, good, fair, has_given_it_all
