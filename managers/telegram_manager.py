@@ -1,7 +1,7 @@
 import asyncio
 import os
 import telegram
-import re
+from telegram import helpers
 
 ITEM_TEXT = "🛍️ *Artículo*: {}\n" \
             "\n" \
@@ -32,9 +32,7 @@ class TelegramManager:
 
     
     def escape_markdown(self, text):
-        special_chars = r'_*[]()~`>#+-=|{}.!'
-        escaped_text = re.sub(f'([{re.escape(special_chars)}])', r'\\\1', str(text))
-        return escaped_text
+        return helpers.escape_markdown(str(text), version=2)
 
     def send_telegram_article(self, article):
         self._loop.run_until_complete(self.send_telegram_article_async(article))

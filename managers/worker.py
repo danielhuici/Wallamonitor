@@ -1,12 +1,14 @@
 import time
 import requests
 import logging
+from collections import OrderedDict
 from datalayer.wallapop_article import WallapopArticle
 from managers.telegram_manager import TelegramManager
 import traceback
 
 REQUEST_SLEEP_TIME = 15
 REQUEST_RETRY_TIME = 3
+REQUEST_TIMEOUT = 20
 ERROR_SLEEP_TIME = 30
 NOTIFIED_ARTICLES_LIMIT = 300
 SEARCH_URL = 'http://api.wallapop.com/api/v3/search'
@@ -16,8 +18,17 @@ class Worker:
     def __init__(self, item_to_monitor):
         self.logger = logging.getLogger(__name__)
         self._item_monitoring = item_to_monitor
-        self._notified_articles = self._request_articles()
+        # Ids of articles already seen, oldest first; used as a bounded ordered set
+        self._seen_ids = OrderedDict()
+        for article in self._request_articles():
+            self._mark_as_seen(article)
         self.telegram_manager = TelegramManager()
+
+    def _mark_as_seen(self, article):
+        self._seen_ids[article.id] = None
+        self._seen_ids.move_to_end(article.id)
+        if len(self._seen_ids) > NOTIFIED_ARTICLES_LIMIT:
+            self._seen_ids.popitem(last=False)
 
     def _create_params(self):
         params = {
@@ -49,7 +60,8 @@ class Worker:
                     'X-DeviceOS': '0',
                     'User-Agent': USER_AGENT
                 }
-                response = requests.get(SEARCH_URL, params=params, headers=headers)
+                response = requests.get(SEARCH_URL, params=params, headers=headers,
+                                        timeout=REQUEST_TIMEOUT)
                 response.raise_for_status()
                 break
             except requests.exceptions.RequestException as err:
@@ -92,7 +104,7 @@ class Worker:
         return False
 
     def _meets_item_conditions(self, article):
-        if article in self._notified_articles:
+        if article.id in self._seen_ids:
             return False
 
         article_title = article.title.lower()
@@ -123,8 +135,7 @@ class Worker:
                         new_articles += 1
                     except Exception as e:
                         self.logger.error(f"{self._item_monitoring.search_query} worker crashed: {e}")
-                self._notified_articles.insert(0, article)
-                self._notified_articles = self._notified_articles[:NOTIFIED_ARTICLES_LIMIT]
+                self._mark_as_seen(article)
             time.sleep(REQUEST_SLEEP_TIME)
             exec_times.append(time.time() - start_time)
             self.logger.info(
