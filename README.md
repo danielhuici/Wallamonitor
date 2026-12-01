@@ -24,7 +24,7 @@
 
   ## Configuration 🛠️
 
-  Create an `args.json` file with your search parameters. This file tells Wallamonitor what items you’re looking for, such as price range, condition, and other criteria. You can set multiple search configurations within this file.
+  Create or edit `searches/args.json` with your runtime search parameters. This file tells Wallamonitor what items you’re looking for, such as price range, condition, and other criteria. You can set multiple search configurations within this file. Files under `searches/examples/` are examples and are not loaded at runtime.
   
 
   ### Parameters:
@@ -41,20 +41,77 @@
   | `description_exclude`      | List of words that, if present in the description, will exclude an item.                                  | `["damaged"]`            | No               |
   | `title_must_include`       | List of required words in the title. If none of these words appear, the item will be excluded.            | `["Intel", "i5"]`        | No               |
   | `description_must_include` | List of required words in the description. If none of these words appear, the item will be excluded.      | `["working"]`            | No               |
-  | `title_first_word_include` | Notify only if the first word of the title matches the specified word.                                    | `"New"`                  | No               |
+   | `title_first_word_exclude` | List of first words that exclude an item when they match its title.                                     | `["juego"]`              | No               |
 
-Check out [args.json](./args.json) for an example
+Use [searches/examples/example.json](./searches/examples/example.json) as a template for creating `searches/args.json`. Files under `searches/examples/` are examples only; Docker mounts `searches/args.json` as `/app/args.json`.
+
+```json
+[
+  {
+    "search_query": "ps4",
+    "latitude": "40.4165",
+    "longitude": "-3.70256",
+    "max_distance": "0",
+    "condition": "all",
+    "min_price": "20",
+    "max_price": "80",
+    "title_exclude": ["DualShock", "Volante"],
+    "description_exclude": [],
+    "title_must_include": [],
+    "title_first_word_exclude": ["juego"],
+    "description_must_include": []
+  },
+  {
+    "search_query": "3ds",
+    "max_distance": "0",
+    "latitude": "40.4165",
+    "longitude": "-3.70256",
+    "condition": "all",
+    "min_price": "15",
+    "max_price": "70",
+    "title_first_word_exclude": ["juego"],
+    "title_exclude": ["pokemon", "Pokemon"],
+    "description_exclude": [],
+    "title_must_include": [],
+    "description_must_include": []
+  }
+]
+```
 
   ## Usage 🚀
 
-  1. Ensure your `args.json` file is filled out with the parameters you’d like Wallamonitor to use for its searches.
+  1. Ensure your `searches/args.json` file is filled out with the parameters you’d like Wallamonitor to use for its searches.
   2. Run Wallamonitor:
 
      ```bash
      python3 wallamonitor.py
      ```
 
-  The bot will monitor Wallapop periodically (default 15s) and send notifications to your specified Telegram channel whenever new items match your criteria.
+   The bot will monitor Wallapop periodically (default 60s) and send notifications to your specified Telegram channel whenever new items match your criteria.
+
+  ### Environment Variables
+
+  Create a `.env` file in the project root. `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHANNEL_ID` are required; the remaining variables are optional and time values are in seconds.
+
+  | Variable | Required | Default | Description |
+  |----------|----------|---------|-------------|
+  | `TELEGRAM_BOT_TOKEN` | Yes | None | Bot token from Telegram BotFather. e.g. `123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11`. |
+  | `TELEGRAM_CHANNEL_ID` | Yes | None | Telegram channel or chat ID where articles are sent. e.g. `-1001234567890`. |
+  | `REQUEST_SLEEP_TIME` | No | `60` | Delay after each search cycle before checking Wallapop again. |
+  | `REQUEST_RETRY_TIME` | No | `5` | Delay before retrying a failed Wallapop request. |
+  | `ERROR_SLEEP_TIME` | No | `30` | Delay before restarting a worker after an unexpected error. |
+  | `NOTIFIED_ARTICLES_LIMIT` | No | `300` | Maximum number of recent articles each search worker keeps in memory to avoid repeat notifications. |
+  | `TZ` | No | `Europe/Madrid` | Container timezone used for logs and scheduled processes. |
+
+  ```env
+  TELEGRAM_BOT_TOKEN=Your_Telegram_Bot_Token
+  TELEGRAM_CHANNEL_ID=@Your_Telegram_Channel_ID
+  REQUEST_SLEEP_TIME=60
+  REQUEST_RETRY_TIME=5
+  ERROR_SLEEP_TIME=30
+  NOTIFIED_ARTICLES_LIMIT=300
+  TZ=Europe/Madrid
+  ```
 
   ## Docker Setup 🐳
 
@@ -73,31 +130,7 @@ Check out [args.json](./args.json) for an example
      TELEGRAM_CHANNEL_ID=@Your_Telegram_Channel_ID
      ```
 
-  2. Create your search configuration file in the `searches/` directory (e.g., `searches/example.json`):
-     ```json
-     [
-       {
-         "search_query": "iphone",
-         "latitude": "40.4165",
-         "longitude": "-3.70256",
-         "max_distance": "0",
-         "condition": "all",
-         "min_price": "0",
-         "max_price": "200",
-         "title_exclude": [],
-         "description_exclude": [],
-         "title_must_include": [],
-         "title_first_word_exclude": "",
-         "description_must_include": []
-       }
-     ]
-     ```
-
-  ### Running with Docker Compose
-
-  The `docker-compose.yml` includes a template service that you can customize:
-
-  1. **Start the default example service:**
+  2. Copy `searches/examples/example.json` to `searches/args.json` and edit it for the searches you want to monitor. Keep latitude and longitude empty to search without a location filter, or set both to enable distance-based filtering. Docker mounts this runtime file as `/app/args.json`.
      ```bash
      docker-compose up -d wallamonitor-example
      ```
@@ -110,7 +143,7 @@ Check out [args.json](./args.json) for an example
        <<: *wallamonitor-base
        container_name: wallamonitor-laptops
        volumes:
-         - ./searches/laptops.json:/app/args.json:ro
+         - ./searches/examples/laptops.json:/app/args.json:ro
      ```
 
   3. **Run multiple monitors simultaneously:**
