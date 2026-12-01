@@ -1,32 +1,9 @@
-# Git
-.git
-.gitignore
+# Allowlist: only files required to run the application are sent to Docker.
+*
 
-# Docker
-docker-compose.yml
-Dockerfile
-.dockerignore
-
-# Configs
-searches/
-data/
-args.json
-
-# Python
-__pycache__
-*.pyc
-*.pyo
-*.pyd
-.Python
-venv/
-ENV/
-
-# Docs
-README.md
-*.md
-
-# IDE
-.vscode
-.idea
-
-.env
+!requirements.txt
+!wallamonitor.py
+!datalayer/
+!datalayer/**
+!managers/
+!managers/**
