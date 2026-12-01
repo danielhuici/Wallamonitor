@@ -34,7 +34,11 @@ if __name__ == "__main__":
     configure_logger()
     items = parse_items_to_monitor()
 
-    with ThreadPoolExecutor(max_workers=10) as executor:
+    if not items:
+        raise SystemExit("args.json does not contain any search")
+
+    # Each worker runs forever, so every search needs its own thread
+    with ThreadPoolExecutor(max_workers=len(items)) as executor:
         for item in items:
             worker = Worker(item)
             executor.submit(worker.run)

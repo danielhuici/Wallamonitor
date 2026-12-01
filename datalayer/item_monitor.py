@@ -11,12 +11,18 @@ class ItemMonitor:
         self._condition = condition
         self._min_price = min_price
         self._max_price = max_price
-        self._title_exclude = title_exclude
-        self._description_exclude = description_exclude
-        self._title_must_include = title_must_include
-        self._description_must_include = description_must_include
-        self._title_first_word_exclude = title_first_word_exclude
-    
+        self._title_exclude = self._normalize_words(title_exclude)
+        self._description_exclude = self._normalize_words(description_exclude)
+        self._title_must_include = self._normalize_words(title_must_include)
+        self._description_must_include = self._normalize_words(description_must_include)
+        self._title_first_word_exclude = self._normalize_words(title_first_word_exclude)
+
+    @staticmethod
+    def _normalize_words(words):
+        if isinstance(words, str):
+            words = [words]
+        return [word.lower() for word in words if word.strip()]
+
     @classmethod
     def load_from_json(cls, json_data):
         return cls(

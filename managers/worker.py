@@ -9,7 +9,8 @@ REQUEST_SLEEP_TIME = 15
 REQUEST_RETRY_TIME = 3
 ERROR_SLEEP_TIME = 30
 NOTIFIED_ARTICLES_LIMIT = 300
-USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/102.0.0.0 Safari/537.36'
+SEARCH_URL = 'http://api.wallapop.com/api/v3/search'
+USER_AGENT ='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/102.0.0.0 Safari/537.36'
 
 class Worker:
     def __init__(self, item_to_monitor):
@@ -18,31 +19,29 @@ class Worker:
         self._notified_articles = self._request_articles()
         self.telegram_manager = TelegramManager()
 
-    def _create_url(self):
-        url = (
-            f"http://api.wallapop.com/api/v3/search"
-            f"?source=search_box"
-            f"&keywords={self._item_monitoring._search_query}"
-            f"&order_by=newest"
-            f"&latitude={self._item_monitoring._latitude}"
-            f"&longitude={self._item_monitoring._longitude}"
-            f"&min_sale_price={self._item_monitoring._min_price}" 
-            f"&max_sale_price={self._item_monitoring._max_price}" 
-            f"&language=es_ES"
-            f"&section_type=organic_search_results"
-            
-        )
+    def _create_params(self):
+        params = {
+            "source": "search_box",
+            "keywords": self._item_monitoring.get_search_query(),
+            "order_by": "newest",
+            "latitude": self._item_monitoring.get_latitude(),
+            "longitude": self._item_monitoring.get_longitude(),
+            "min_sale_price": self._item_monitoring.get_min_price(),
+            "max_sale_price": self._item_monitoring.get_max_price(),
+            "language": "es_ES",
+            "section_type": "organic_search_results",
+        }
 
-        if self._item_monitoring._max_distance != "0":
-            url += f"&distance_in_km={self._item_monitoring._max_distance}"
+        if self._item_monitoring.get_max_distance() != "0":
+            params["distance_in_km"] = self._item_monitoring.get_max_distance()
 
         if self._item_monitoring.get_condition() != "all":
-            url += f"&condition={self._item_monitoring.get_condition()}"  # new, as_good_as_new, good, fair, has_given_it_all
+            params["condition"] = self._item_monitoring.get_condition()  # new, as_good_as_new, good, fair, has_given_it_all
 
-        return url
+        return params
 
     def _request_articles(self):
-        url = self._create_url()
+        params = self._create_params()
 
         while True:
             try:
@@ -50,7 +49,7 @@ class Worker:
                     'X-DeviceOS': '0',
                     'User-Agent': USER_AGENT
                 }
-                response = requests.get(url, headers=headers)
+                response = requests.get(SEARCH_URL, params=params, headers=headers)
                 response.raise_for_status()
                 break
             except requests.exceptions.RequestException as err:
