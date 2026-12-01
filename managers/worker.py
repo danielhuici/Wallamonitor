@@ -22,21 +22,21 @@ class Worker:
     def _create_params(self):
         params = {
             "source": "search_box",
-            "keywords": self._item_monitoring.get_search_query(),
+            "keywords": self._item_monitoring.search_query,
             "order_by": "newest",
-            "latitude": self._item_monitoring.get_latitude(),
-            "longitude": self._item_monitoring.get_longitude(),
-            "min_sale_price": self._item_monitoring.get_min_price(),
-            "max_sale_price": self._item_monitoring.get_max_price(),
+            "latitude": self._item_monitoring.latitude,
+            "longitude": self._item_monitoring.longitude,
+            "min_sale_price": self._item_monitoring.min_price,
+            "max_sale_price": self._item_monitoring.max_price,
             "language": "es_ES",
             "section_type": "organic_search_results",
         }
 
-        if self._item_monitoring.get_max_distance() != "0":
-            params["distance_in_km"] = self._item_monitoring.get_max_distance()
+        if self._item_monitoring.max_distance != "0":
+            params["distance_in_km"] = self._item_monitoring.max_distance
 
-        if self._item_monitoring.get_condition() != "all":
-            params["condition"] = self._item_monitoring.get_condition()  # new, as_good_as_new, good, fair, has_given_it_all
+        if self._item_monitoring.condition != "all":
+            params["condition"] = self._item_monitoring.condition  # new, as_good_as_new, good, fair, has_given_it_all
 
         return params
 
@@ -71,22 +71,22 @@ class Worker:
         return any(word in text for word in word_list)
 
     def _title_has_excluded_words(self, article_title):
-        return self._has_words(article_title, self._item_monitoring.get_title_exclude())
+        return self._has_words(article_title, self._item_monitoring.title_exclude)
 
     def _description_has_excluded_words(self, article_description):
-        return self._has_words(article_description, self._item_monitoring.get_description_exclude())
+        return self._has_words(article_description, self._item_monitoring.description_exclude)
 
     def _title_has_required_words(self, article_title):
-        return not self._item_monitoring.get_title_must_include() \
-                or self._has_words(article_title, self._item_monitoring.get_title_must_include())
+        return not self._item_monitoring.title_must_include \
+                or self._has_words(article_title, self._item_monitoring.title_must_include)
 
     def _description_has_required_words(self, article_description):
-        return not self._item_monitoring.get_description_must_include() \
-                or self._has_words(article_description, self._item_monitoring.get_description_must_include())
+        return not self._item_monitoring.description_must_include \
+                or self._has_words(article_description, self._item_monitoring.description_must_include)
 
     def _title_first_word_is_excluded(self, article_title):
         first_word = article_title.split()[0]
-        for excluded_word in self._item_monitoring.get_title_first_word_exclude():
+        for excluded_word in self._item_monitoring.title_first_word_exclude:
             if first_word == excluded_word:
                 return True
         return False
@@ -95,8 +95,8 @@ class Worker:
         if article in self._notified_articles:
             return False
 
-        article_title = article.get_title().lower()
-        article_description = article.get_description().lower()
+        article_title = article.title.lower()
+        article_description = article.description.lower()
         if (
             self._title_has_required_words(article_title) and
             self._description_has_required_words(article_description) and
@@ -122,13 +122,13 @@ class Worker:
                         self.telegram_manager.send_telegram_article(article)
                         new_articles += 1
                     except Exception as e:
-                        self.logger.error(f"{self._item_monitoring.get_search_query()} worker crashed: {e}")
+                        self.logger.error(f"{self._item_monitoring.search_query} worker crashed: {e}")
                 self._notified_articles.insert(0, article)
                 self._notified_articles = self._notified_articles[:NOTIFIED_ARTICLES_LIMIT]
             time.sleep(REQUEST_SLEEP_TIME)
             exec_times.append(time.time() - start_time)
             self.logger.info(
-                f"Worker '{self._item_monitoring.get_search_query()}': {new_articles} new articles found. "
+                f"Worker '{self._item_monitoring.search_query}': {new_articles} new articles found. "
                 f"Execution time stats - Last: {exec_times[-1]:.2f}s, Max: {max(exec_times):.2f}s, "
                 f"Average: {sum(exec_times) / len(exec_times):.2f}s."
             )
@@ -136,10 +136,10 @@ class Worker:
     def run(self):
         while True:
             try:
-                self.logger.info(f"Wallapop monitor worker started -  {self._item_monitoring.get_search_query()}")
+                self.logger.info(f"Wallapop monitor worker started -  {self._item_monitoring.search_query}")
                 self.work()
             except Exception as e:
                 self.logger.error(f"{''.join(traceback.format_exception(None, e, e.__traceback__))}")
-                self.logger.error(f"{self._item_monitoring.get_search_query()} worker crashed. Restarting worker...")
+                self.logger.error(f"{self._item_monitoring.search_query} worker crashed. Restarting worker...")
                 time.sleep(ERROR_SLEEP_TIME)
 

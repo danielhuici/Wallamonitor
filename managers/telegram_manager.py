@@ -40,12 +40,12 @@ class TelegramManager:
         self._loop.run_until_complete(self.send_telegram_article_async(article))
 
     async def send_telegram_article_async(self, article):
-        shipping_text = SHIPPING_ALLOWED if article.get_allows_shipping() else SHIPPING_NOT_ALLOWED
-        message = ITEM_TEXT.format(self.escape_markdown(article.get_title()),
-                                   self.escape_markdown(article.get_description()),
-                                   self.escape_markdown(article.get_location()),
-                                   self.escape_markdown(article.get_price()),
-                                   self.escape_markdown(article.get_currency()),
+        shipping_text = SHIPPING_ALLOWED if article.allows_shipping else SHIPPING_NOT_ALLOWED
+        message = ITEM_TEXT.format(self.escape_markdown(article.title),
+                                   self.escape_markdown(article.description),
+                                   self.escape_markdown(article.location),
+                                   self.escape_markdown(article.price),
+                                   self.escape_markdown(article.currency),
                                    self.escape_markdown(shipping_text),
-                                   article.get_url())
+                                   article.url)
         await self._bot.send_message(self._channel, text=message, parse_mode="MarkdownV2")
