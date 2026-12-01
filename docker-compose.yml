@@ -1,25 +1,17 @@
-version: '3.8'
-
-x-wallamonitor-template: &wallamonitor-base
-  build: . # or use git repo if you don't want to clone (e.g., https://github.com/danielhuici/Wallamonitor#main)
-  restart: unless-stopped
-  env_file:
-    - path: ./.env
-      required: true
-  environment:
-    TZ: Europe/Madrid
-
-
 services:
-  wallamonitor-example:
-    <<: *wallamonitor-base
-    container_name: wallamonitor-example
+  wallamonitor:
+    build: .
+    image: wallamonitor
+    container_name: wallamonitor
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      TZ: Europe/Madrid
     volumes:
-      - ./searches/example.json:/app/args.json:ro
-
-  # wallamonitor-laptops:
-  #   <<: *wallamonitor-base
-  #   container_name: wallamonitor-laptops
-  #   volumes:
-  #     - ./searches/laptops.json:/app/args.json:ro
-
+      - type: bind
+        source: ./args.json
+        target: /app/args.json
+        read_only: true
+        bind:
+          create_host_path: false

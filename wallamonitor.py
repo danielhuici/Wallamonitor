@@ -15,7 +15,7 @@ def configure_logger():
     console_handler.setLevel(logging.INFO)
     console_handler.setFormatter(logging.Formatter('%(levelname)s [%(asctime)s] %(name)s - %(message)s'))
 
-    file_handler = RotatingFileHandler('monitor.log', maxBytes=10e6)
+    file_handler = RotatingFileHandler('monitor.log', maxBytes=10e6, backupCount=1)
     file_handler.setLevel(logging.DEBUG)
     file_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
 

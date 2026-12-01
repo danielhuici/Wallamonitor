@@ -41,7 +41,7 @@
   | `description_exclude`      | List of words that, if present in the description, will exclude an item.                                  | `["damaged"]`            | No               |
   | `title_must_include`       | List of required words in the title. If none of these words appear, the item will be excluded.            | `["Intel", "i5"]`        | No               |
   | `description_must_include` | List of required words in the description. If none of these words appear, the item will be excluded.      | `["working"]`            | No               |
-  | `title_first_word_include` | Notify only if the first word of the title matches the specified word.                                    | `"New"`                  | No               |
+  | `title_first_word_exclude` | List of words. Items whose title starts with one of these words will be excluded.                         | `["juego"]`              | No               |
 
 Check out [args.json](./args.json) for an example
 
@@ -58,77 +58,38 @@ Check out [args.json](./args.json) for an example
 
   ## Docker Setup 🐳
 
-  Wallamonitor can be easily deployed using Docker, which provides an isolated environment and simplifies dependency management.
+  Docker uses the same configuration as a local install: the `.env` file and `args.json`. A single container runs every search in `args.json`.
 
   ### Prerequisites
 
-  - Docker installed on your system ([Download Docker](https://www.docker.com/get-started))
-  - Docker Compose (usually included with Docker Desktop)
+  - [Docker](https://docs.docker.com/get-docker/) with the Compose plugin (`docker compose`)
 
-  ### Environment Setup
+  ### Steps
 
-  1. Create a `.env` file in the project root with your Telegram credentials:
-     ```env
-     TELEGRAM_BOT_TOKEN=Your_Telegram_Bot_Token
-     TELEGRAM_CHANNEL_ID=@Your_Telegram_Channel_ID
-     ```
-
-  2. Create your search configuration file in the `searches/` directory (e.g., `searches/example.json`):
-     ```json
-     [
-       {
-         "search_query": "iphone",
-         "latitude": "40.4165",
-         "longitude": "-3.70256",
-         "max_distance": "0",
-         "condition": "all",
-         "min_price": "0",
-         "max_price": "200",
-         "title_exclude": [],
-         "description_exclude": [],
-         "title_must_include": [],
-         "title_first_word_exclude": "",
-         "description_must_include": []
-       }
-     ]
-     ```
-
-  ### Running with Docker Compose
-
-  The `docker-compose.yml` includes a template service that you can customize:
-
-  1. **Start the default example service:**
+  1. Create the `.env` file and fill in your Telegram credentials:
      ```bash
-     docker-compose up -d wallamonitor-example
+     cp .env.example .env
      ```
 
-  2. **Add your own monitoring service:**
-     
-     Edit `docker-compose.yml` and add a new service (uncomment and modify the laptops example):
-     ```yaml
-     wallamonitor-laptops:
-       <<: *wallamonitor-base
-       container_name: wallamonitor-laptops
-       volumes:
-         - ./searches/laptops.json:/app/args.json:ro
-     ```
+  2. Edit `args.json` with your searches (see [Configuration](#configuration-)). You can put several searches in the same file.
 
-  3. **Run multiple monitors simultaneously:**
+  3. Build and start the container:
      ```bash
-     docker-compose up -d
-     ```
-     
-     This will start all configured services at once, each monitoring different search criteria.
-
-  4. **View logs:**
-     ```bash
-     docker-compose logs -f wallamonitor-example
+     docker compose up -d
      ```
 
-  5. **Stop the services:**
-     ```bash
-     docker-compose down
-     ```
+  ### Common commands
+
+  | Task | Command |
+  |------|---------|
+  | Follow the logs | `docker compose logs -f` |
+  | Apply changes to `args.json` | `docker compose restart` |
+  | Apply code changes (after `git pull`) | `docker compose up -d --build` |
+  | Stop and remove the container | `docker compose down` |
+
+  `args.json` is mounted read-only and is not copied into the image, so changing your searches does not require a rebuild. If `args.json` is missing, `docker compose up` fails with `bind source path does not exist`.
+
+  Log timestamps use the `Europe/Madrid` timezone. To change it, edit `TZ` in `docker-compose.yml`.
 
 
   ---
