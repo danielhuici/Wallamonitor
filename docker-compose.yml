@@ -15,11 +15,11 @@ services:
     <<: *wallamonitor-base
     container_name: wallamonitor-example
     volumes:
-      - ./searches/example.json:/app/args.json:ro
+      - ./searches/args.json:/app/args.json:ro
 
   # wallamonitor-laptops:
   #   <<: *wallamonitor-base
   #   container_name: wallamonitor-laptops
   #   volumes:
-  #     - ./searches/laptops.json:/app/args.json:ro
+  #     - ./searches/examples/laptops.json:/app/args.json:ro
 
